@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Processing</title>
+    <link href="/static/bootstrap-5.3.3-dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="/static/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-image: url('/static/mapImage.JPG');
+            background-size: cover;
+            background-position: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #333;
+            overflow: hidden;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h2 {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-label {
+            margin-bottom: 3px;
+        }
+
+        .form-control:disabled {
+            background-color: #e9ecef;
+        }
+
+        .custom-file-input:lang(en)~.custom-file-label::after {
+            content: "Browse";
+        }
+
+        .custom-file-label::after {
+            content: "Browse";
+        }
+
+        .form-check-input:checked {
+            background-color: #4caf50;
+            border-color: #4caf50;
+        }
+
+        #progress-bar {
+            width: 100%;
+            background-color: #f3f3f3;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 15px;
+            display: none;
+        }
+
+        #progress-bar-fill {
+            height: 30px;
+            width: 0%;
+            background-color: #4caf50;
+            line-height: 30px;
+            color: white;
+            text-align: center;
+            transition: width 0.4s ease;
+        }
+
+        #progress-message {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            color: #555;
+            text-align: center;
+        }
+
+        .input-group-text {
+            background-color: #e9ecef;
+        }
+
+        .invalid-feedback {
+            display: none;
+        }
+
+        .is-invalid~.invalid-feedback {
+            display: block;
+        }
+
+        .btn-download {
+            display: inline-block;
+            margin: 5px 0;
+            padding: 5px 20px;
+            font-size: 16px;
+            text-align: center;
+            text-decoration: none;
+            color: #fff;
+            background-color: #28a745;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .btn-download:hover {
+            background-color: #218838;
+            transform: scale(1.05);
+        }
+
+        .btn-download:active {
+            background-color: #1e7e34;
+            transform: scale(0.95);
+        }
+
+        .was-validated .form-control:valid,
+        .was-validated .form-control.is-valid {
+            color: inherit;
+            background-image: none;
+            border-color: #ced4da;
+        }
+
+        .was-validated .form-control:invalid,
+        .was-validated .form-control.is-invalid {
+            border-color: #dc3545;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Upload Data Files</h2>
+        <form id="dataForm" class="needs-validation" novalidate>
+            <div class="mb-3">
+                <label for="lines_file" class="form-label">Select Line Data CSV:</label>
+                <input type="file" id="lines_file" name="lines_file" class="form-control custom-file-input" accept=".csv" required>
+                <div class="invalid-feedback">Please select a CSV file for line data.</div>
+                <div class="invalid-feedback file-size-error">File size must be less than 500MB.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="houses_file" class="form-label">Select Houses Data CSV:</label>
+                <input type="file" id="houses_file" name="houses_file" class="form-control custom-file-input" accept=".csv" required>
+                <div class="invalid-feedback">Please select a CSV file for houses data.</div>
+                <div class="invalid-feedback file-size-error">File size must be less than 500MB.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="radius" class="form-label">Radius (meters):</label>
+                <input type="number" id="radius" name="radius" class="form-control" value="30" min="1" required>
+                <div class="invalid-feedback">Please enter a radius greater than or equal to 1 meter.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="csv_file_name" class="form-label">CSV File Name:</label>
+                <div class="input-group">
+                    <input type="text" id="csv_file_name" name="csv_file_name" class="form-control" pattern="^[a-zA-Z0-9_-]+$" value="wynik" required>
+                    <span class="input-group-text">.csv</span>
+                </div>
+                <div class="invalid-feedback">Please enter a valid file name using only letters, numbers, underscores, and hyphens. No special characters allowed.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="map_file_name" class="form-label">Map File Name:</label>
+                <div class="input-group">
+                    <input type="text" id="map_file_name" name="map_file_name" class="form-control" pattern="^[a-zA-Z0-9_-]+$" value="mapa" required>
+                    <span class="input-group-text">.html</span>
+                </div>
+                <div class="invalid-feedback">Please enter a valid file name using only letters, numbers, underscores, and hyphens. No special characters allowed.</div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-success" onclick="uploadFiles()" id="process-button">Process Data</button>
+                <button type="button" class="btn btn-secondary" onclick="stopProcessing()" id="stop-button" disabled>Stop Processing</button>
+            </div>
+        </form>
+
+        <div id="progress-bar">
+            <div id="progress-bar-fill">0%</div>
+        </div>
+
+        <div id="progress-message"></div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict'
+
+            var forms = document.querySelectorAll('.needs-validation')
+
+            Array.prototype.slice.call(forms)
+                .forEach(function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (!form.checkValidity()) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                        }
+
+                        form.classList.add('was-validated')
+                    }, false)
+                })
+        })();
+
+        document.querySelectorAll('.custom-file-input').forEach(input => {
+            input.addEventListener('change', function () {
+                var maxSize = 500 * 1024 * 1024; // 500MB in bytes
+                const file = this.files[0];
+
+                if (file) {
+                    const isCsv = file.type === 'text/csv' || file.name.endsWith('.csv');
+                    const isValidSize = file.size <= maxSize;
+
+                    if (isCsv && isValidSize) {
+                        this.classList.remove('is-invalid');
+                        this.setCustomValidity('');
+                    } else {
+                        this.classList.add('is-invalid');
+                        if (!isValidSize) {
+                            $(this).nextAll('.file-size-error').show();
+                            this.setCustomValidity('File size must be less than 500MB.');
+                        } else {
+                            this.setCustomValidity('Please select a CSV file.');
+                        }
+                    }
+                } else {
+                    this.classList.remove('is-invalid');
+                    this.setCustomValidity('');
+                }
+            });
+        });
+
+        document.getElementById('csv_file_name').addEventListener('input', function () {
+            var regex = /^[a-zA-Z0-9_-]+$/;
+            if (!regex.test(this.value)) {
+                this.setCustomValidity('File name must only contain letters, numbers, underscores, and hyphens.');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        document.getElementById('map_file_name').addEventListener('input', function () {
+            var regex = /^[a-zA-Z0-9_-]+$/;
+            if (!regex.test(this.value)) {
+                this.setCustomValidity('File name must only contain letters, numbers, underscores, and hyphens.');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        var currentTaskId = null;
+
+        function uploadFiles(event) {
+            if (event) event.preventDefault();
+
+            $('#lines_file').removeClass('is-invalid');
+            $('#houses_file').removeClass('is-invalid');
+
+            var linesFile = $('#lines_file')[0].files[0];
+            var housesFile = $('#houses_file')[0].files[0];
+
+            var linesFileValid = linesFile && (linesFile.type === 'text/csv' || linesFile.name.endsWith('.csv'));
+            var housesFileValid = housesFile && (housesFile.type === 'text/csv' || housesFile.name.endsWith('.csv'));
+
+            if (!linesFileValid) {
+                $('#lines_file').addClass('is-invalid');
+            }
+
+            if (!housesFileValid) {
+                $('#houses_file').addClass('is-invalid');
+            }
+
+            var form = $('#dataForm')[0];
+            var formIsValid = form.checkValidity();
+
+            form.classList.add('was-validated');
+
+            if (!formIsValid || !linesFileValid || !housesFileValid) {
+                console.log("Form or files are invalid, stopping processing.");
+                $('#process-button').prop('disabled', false);
+                return;
+            }
+
+            $('#process-button').prop('disabled', true);
+            $('#progress-bar').hide();
+            $('#progress-bar-fill').css('width', '0%').text('0%');
+            $('#progress-message').text('Uploading files...');
+
+            console.log("Uploading files...");
+            var formData = new FormData(form);
+
+            $.ajax({
+                url: "/upload",
+                type: "POST",
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (response) {
+                    console.log("Files uploaded, starting processing...");
+                    $('#progress-message').text('Processing...');
+                    $('#progress-bar').show();
+                    $('#stop-button').prop('disabled', false);
+                    currentTaskId = response.task_id;
+                    checkProcessingStatus(currentTaskId);
+                },
+                error: function () {
+                    console.log("Error uploading files.");
+                    $('#progress-message').text('Error occurred.');
+                    $('#process-button').prop('disabled', false);
+                }
+            });
+        }
+
+        function checkProcessingStatus(task_id) {
+            $.get('/status/' + task_id, function (data) {
+                if (data.status == "completed") {
+                    $('#progress-message').html('Processing completed. <br> <a href="/files/' + data.result.map + '" class="btn-download" download>Download Map</a><br><a href="/files/' + data.result.csv + '" class="btn-download" download>Download CSV</a>');
+                    $('#progress-bar-fill').css('width', '100%').text('100%');
+                    $('#stop-button').prop('disabled', true);
+                    $('#process-button').prop('disabled', false);
+                } else if (data.status == "processing") {
+                    if (data.progress !== undefined) {
+                        $('#progress-bar-fill').css('width', data.progress + '%').text(data.progress + '%');
+                        $('#progress-message').text('Processing... ' + data.progress + '%');
+                    } else {
+                        $('#progress-message').text('Processing... (No progress data)');
+                    }
+                    setTimeout(function () {
+                        checkProcessingStatus(task_id);
+                    }, 2000);
+                } else if (data.status == "failed") {
+                    $('#progress-message').text('Processing failed: ' + data.result);
+                    $('#stop-button').prop('disabled', true);
+                    $('#process-button').prop('disabled', false);
+                }
+            });
+        }
+
+        function stopProcessing() {
+            if (currentTaskId) {
+                $.ajax({
+                    url: '/stop/' + currentTaskId,
+                    type: 'POST',
+                    success: function (data) {
+                        $('#progress-message').text('Processing stopped.');
+                        $('#stop-button').prop('disabled', true);
+                        $('#process-button').prop('disabled', false);
+                        $('#progress-bar').hide();
+                    },
+                    error: function () {
+                        $('#progress-message').text('Failed to stop processing.');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
